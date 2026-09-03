@@ -1,0 +1,8 @@
+{
+  "name": "Star Nights",
+  "short_name": "Star Nights",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4EBD8",
+  "theme_color": "#2C4A3E"
+}

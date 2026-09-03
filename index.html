@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Star Nights" />
+<meta name="theme-color" content="#2C4A3E" />
+<title>Star Nights</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --ink:#1C2A24; --pine:#2C4A3E; --moss:#3E6B57; --honey:#E6B84A;
+  --cream:#F4EBD8; --paper:#FFF8EC; --clay:#C46A4A; --soft:#E7D7B8;
+  --ok:#3F7D5A; --skip:#8A7A5A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:
+  radial-gradient(1200px 600px at 10% -10%, #fff6e4 0%, transparent 50%),
+  radial-gradient(900px 500px at 110% 10%, #e8d7a8 0%, transparent 46%),
+  var(--cream); color:var(--ink);
+  font-family:Nunito,system-ui,sans-serif;}
+body{padding:20px 16px 48px;}
+.app{max-width:430px;margin:0 auto;}
+.mark{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px;}
+.brand{font-family:Fraunces,serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--pine);opacity:.8}
+h1{font-family:Fraunces,serif;font-weight:700;font-size:34px;line-height:1.05;margin:6px 0 0}
+.datechip{background:var(--pine);color:var(--cream);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800}
+.card{background:var(--paper);border:1px solid rgba(44,74,62,.12);border-radius:28px;padding:22px 20px 20px;
+  box-shadow:0 18px 40px rgba(44,74,62,.08);}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--moss);margin:0 0 8px}
+.invite{font-family:Fraunces,serif;font-size:26px;line-height:1.2;margin:0 0 10px}
+.lede{margin:0 0 18px;font-size:16px;line-height:1.45}
+.banner{background:#efe1bf;border-radius:16px;padding:10px 12px;font-size:14px;margin:0 0 16px}
+.btn{width:100%;border:0;border-radius:18px;padding:16px 16px;font:800 17px Nunito,sans-serif;cursor:pointer;margin:0 0 10px}
+.btn.play{background:var(--pine);color:var(--cream)}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.btn.quiet{background:transparent;border:1.5px dashed rgba(44,74,62,.28);color:var(--skip)}
+.btn.tiny{width:auto;display:inline-block;padding:8px 12px;font-size:13px;margin:0 8px 0 0}
+.talk{background:#f3e6c4;border-radius:16px;padding:14px;font-family:Fraunces,serif;font-size:20px;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.dot{width:14px;height:14px;border-radius:50%;background:#d8c7a4;margin:0 auto}
+.dot.done{background:var(--ok)}
+.dot.skipped{background:var(--honey)}
+.dot.school{background:#7ea0b5}
+footer{margin-top:18px;text-align:center;font-size:13px;color:#6b6254}
+footer button{background:none;border:0;color:var(--pine);font-weight:800;cursor:pointer}
+input,textarea{width:100%;border:1px solid rgba(44,74,62,.18);border-radius:14px;padding:12px;font:16px Nunito,sans-serif;background:#fffdf7;margin:8px 0 12px}
+.week{display:flex;justify-content:space-between;margin:14px 0 6px}
+.wday{text-align:center;width:18%}
+.wday span{display:block;font-size:11px;font-weight:800;margin-bottom:6px}
+.phase{font-size:14px;line-height:1.45;background:#f7edd4;border-radius:14px;padding:12px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+const TZ = 'America/Chicago';
+const KEY = 'starNights.v1';
+const NIGHTS = {
+  1: {id:'geo', name:'Shape Hunt night', minutes:12, invite:'Want to play a 10-minute spy game? We are hunting shapes.', options:[
+    {id:'hunt', title:'Shape hunt', how:'Walk 8 things: clock, window, book, tile, pillow, TV, table, door. For each: sides? corners? any square corners? is it a quadrilateral? Why?'},
+    {id:'fence', title:'Perimeter walk', how:'Measure a book or the kitchen island by walking the edge. Add the sides out loud. Then: if I grow one side by 2 inches, what happens to the whole trip around?'}
+  ], talk:'Perimeter is the fence. Area is the grass inside. Tonight we only did the fence.'},
+  2: {id:'num', name:'Number night', minutes:10, invite:'Want a 10-minute number game before reading?', options:[
+    {id:'build', title:'Build 347', how:'Build 347 with hundreds / tens / ones. Then 10 more, 10 less, 100 more.'},
+    {id:'story', title:'Shell story', how:'I had 52 shells and gave 18 to Martin. Draw it before the algorithm.'},
+    {id:'war', title:'Card War', how:'5 minutes. Use 2s, 5s, and 10s only.'}
+  ], talk:'Keep number warm. That is enough.'},
+  3: {id:'meas', name:'Measurement night', minutes:12, invite:'Want one measuring mystery?', options:[
+    {id:'clock', title:'Clock jump', how:'It is 4:20. What time in 25 minutes? What time 15 minutes ago?'},
+    {id:'est', title:'Guess then measure', how:'Pencil, spaghetti, shoe, or pan. Inches AND centimeters. Guess first.'},
+    {id:'bake', title:'Cups and halves', how:'Bake or pretend-bake. Talk cups and halves.'},
+    {id:'car', title:'Car clock', how:'One elapsed-time question on the ride. That counts as the whole night.'}
+  ], talk:'Estimate first. Measure second. Stop there.'},
+  4: {id:'alg', name:'Algebra-lite night', minutes:10, invite:'Want a tiny puzzle, then peek at the trapper?', options:[
+    {id:'blank', title:'Missing number', how:'Try 7 + __ = 15 and 24 = __ × 3.'},
+    {id:'stickers', title:'Sticker story', how:'I had some stickers, gave 6 away, 11 were left. How many at the start?'},
+    {id:'rule', title:'What is the rule?', how:'2, 5, 8, 11… Let Eva name the rule before anyone else does.'}
+  ], talk:'Find the hidden number. Then stop.'},
+  5: {id:'fri', name:'Friday folder night', minutes:18, invite:'Want to open the Take Home folder together, then pick a good book?', options:[
+    {id:'folder', title:'Folder + book joy', how:'1. Open Take Home together. 2. If a reading paper is there: which question felt tricky? What made you pick that? Then stop. 3. Keep or pick a book in the 4.0 to 6.1 zone. 4. No worksheets. Celebrate, do not grade.'}
+  ], talk:'Reading stays a joy. No quiz tonight.'}
+};
+const SPECIAL = {
+  '2026-09-04': {kind:'no-school', label:'No school — Diocese Convocation', fridayMorning:true},
+  '2026-09-07': {kind:'no-school', label:'Labor Day'},
+  '2026-09-14': {kind:'test', label:'NWEA MAP testing. Keep tonight short.'},
+  '2026-09-15': {kind:'test', label:'NWEA MAP testing. Keep tonight short.'},
+  '2026-09-16': {kind:'note', label:'Q1 progress reports emailed. Grown-up glance only.'},
+  '2026-09-25': {kind:'early', label:'Grandparents Day. Noon release. Folder can move earlier.'},
+  '2026-10-05': {kind:'test', label:'CogAT testing. Keep tonight light.'},
+  '2026-10-06': {kind:'test', label:'CogAT testing. Keep tonight light.'},
+  '2026-10-16': {kind:'early', label:'First quarter ends. Noon release.'},
+  '2026-10-21': {kind:'note', label:'Report cards. Look once. Do not turn into extra work.'},
+  '2026-10-22': {kind:'note', label:'Family conferences. Adjust after Mrs. Snook, do not add volume.'},
+  '2026-10-23': {kind:'note', label:'Family conferences.'},
+  '2026-10-28': {kind:'skip-ok', label:'3rd Grade Performance + Drama Tech Week. Life can win tonight.'},
+  '2026-11-23': {kind:'no-school', label:'Thanksgiving break'},
+  '2026-11-24': {kind:'no-school', label:'Thanksgiving break'},
+  '2026-11-25': {kind:'no-school', label:'Thanksgiving break'},
+  '2026-11-26': {kind:'no-school', label:'Thanksgiving break'},
+  '2026-11-27': {kind:'no-school', label:'Thanksgiving break'},
+  '2026-12-21': {kind:'no-school', label:'Christmas break'},
+  '2026-12-22': {kind:'no-school', label:'Christmas break'},
+  '2026-12-23': {kind:'no-school', label:'Christmas break'},
+  '2026-12-24': {kind:'no-school', label:'Christmas break'},
+  '2026-12-25': {kind:'no-school', label:'Christmas break'},
+  '2026-12-26': {kind:'no-school', label:'Christmas break'},
+  '2026-12-27': {kind:'no-school', label:'Christmas break'},
+  '2026-12-28': {kind:'no-school', label:'Christmas break'},
+  '2026-12-29': {kind:'no-school', label:'Christmas break'},
+  '2026-12-30': {kind:'no-school', label:'Christmas break'},
+  '2026-12-31': {kind:'no-school', label:'Christmas break'},
+  '2027-01-01': {kind:'no-school', label:'Christmas break'},
+  '2027-03-15': {kind:'no-school', label:'Spring break'},
+  '2027-03-16': {kind:'no-school', label:'Spring break'},
+  '2027-03-17': {kind:'no-school', label:'Spring break'},
+  '2027-03-18': {kind:'no-school', label:'Spring break'},
+  '2027-03-19': {kind:'no-school', label:'Spring break'},
+  '2027-03-25': {kind:'no-school', label:'Easter break'},
+  '2027-03-26': {kind:'no-school', label:'Easter break'},
+  '2027-03-27': {kind:'no-school', label:'Easter break'},
+  '2027-03-28': {kind:'no-school', label:'Easter break'},
+  '2027-03-29': {kind:'no-school', label:'Easter break'},
+  '2027-04-12': {kind:'test', label:'Spring testing. Keep tonight short.'},
+  '2027-04-13': {kind:'test', label:'Spring testing. Keep tonight short.'}
+};
+function todayISO(d){
+  return new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'}).format(d || new Date());
+}
+function niceDate(iso){
+  return new Intl.DateTimeFormat('en-US', {weekday:'long', month:'long', day:'numeric'}).format(new Date(iso+'T12:00:00'));
+}
+function isDramaWed(iso){
+  const dow = new Date(iso+'T12:00:00').getDay();
+  return dow === 3 && iso >= '2026-09-09' && iso <= '2026-10-28';
+}
+function load(){
+  try { return JSON.parse(localStorage.getItem(KEY)) || {logs:{}}; }
+  catch(e){ return {logs:{}}; }
+}
+function save(s){ localStorage.setItem(KEY, JSON.stringify(s)); }
+let state = load();
+let view = 'home';
+let picked = null;
+let screenDate = todayISO();
+function logFor(iso){ return state.logs[iso] || null; }
+function setLog(iso, patch){
+  state.logs[iso] = Object.assign({date:iso, status:'', note:'', book:'', night:''}, state.logs[iso]||{}, patch);
+  save(state); render();
+}
+function weekDots(iso){
+  const dow = new Date(iso+'T12:00:00').getDay();
+  const monOff = dow === 0 ? -6 : 1-dow;
+  const days = [];
+  for (let i=0;i<5;i++){
+    const d = new Date(iso+'T12:00:00');
+    d.setDate(d.getDate()+monOff+i);
+    days.push(todayISO(d));
+  }
+  return days;
+}
+function nightFor(iso){
+  const spec = SPECIAL[iso];
+  const dow = new Date(iso+'T12:00:00').getDay();
+  if (spec && spec.kind==='no-school' && !(spec.fridayMorning && dow===5)) {
+    if (spec.fridayMorning) return {kind:'friday-morning', spec};
+    return {kind:'rest', spec};
+  }
+  if (dow===0 || dow===6) return {kind:'weekend', spec};
+  return {kind:'night', spec, night:NIGHTS[dow], drama:isDramaWed(iso)};
+}
+function phaseCopy(iso){
+  if (iso <= '2026-10-16') return 'Quarter 1: close shapes, right angles, quadrilaterals, perimeter as the fence, clocks, inches and centimeters. Objects beat packets.';
+  if (iso <= '2026-12-20') return 'Quarter 2: keep geometry and measurement warm. Multiplication facts only as school moves there. No fourth extra.';
+  if (iso <= '2027-03-12') return 'Quarter 3: maintain. Short nights. Protect reading joy.';
+  return 'Quarter 4: maintain through May 28. No new academic extra.';
+}
+function header(){
+  return '<div class="mark"><div><div class="brand">Star Nights</div><h1>Eva</h1></div><div class="datechip">'+niceDate(screenDate)+'</div></div>';
+}
+function homeHTML(info, log){
+  let body = '';
+  if (log && log.status) {
+    const word = log.status==='done' ? 'We played.' : log.status==='skipped' ? 'Life won. That counts.' : 'School work was enough.';
+    body += '<div class="card"><p class="kicker">Tonight</p><p class="invite">'+word+'</p><p class="lede">Nothing else is owed.</p><button class="btn alt" data-act="reset">Open tonight again</button></div>';
+  } else if (info.kind==='rest' || info.kind==='weekend') {
+    body += '<div class="card"><p class="kicker">Rest day</p><p class="invite">No night. Enjoy.</p><p class="lede">'+(info.spec?info.spec.label:'Weekend. The house can just be a house.')+'</p></div>';
+  } else if (info.kind==='friday-morning') {
+    body += '<div class="card"><p class="kicker">No school morning</p><p class="invite">Folder + reading joy</p><p class="banner">'+info.spec.label+' Slot can be 10:30 in the morning.</p><p class="lede">Open Take Home together. One calm question if a reading paper is there. Then a book in the 4.0 to 6.1 zone. No worksheets.</p><button class="btn play" data-act="start">Let\'s open the folder</button><button class="btn quiet" data-act="skip">Life won</button></div>';
+  } else {
+    const n = info.night;
+    const extra = info.drama ? '<div class="banner">Drama pickup is at 6:00 at the cafeteria doors. Use the car clock, or wait until after pickup. Do not fight the 5:15 slot.</div>' : '';
+    const spec = info.spec ? '<div class="banner">'+info.spec.label+'</div>' : '';
+    body += '<div class="card"><p class="kicker">Tonight is</p><p class="invite">'+n.name+'</p>'+spec+extra+'<p class="lede">'+n.invite+' Planner homework comes first. This is a short game after that.</p><button class="btn play" data-act="start">Let\'s play</button><button class="btn alt" data-act="school">We already did school homework</button><button class="btn quiet" data-act="skip">Life won</button></div>';
+  }
+  const days = weekDots(screenDate);
+  const names = ['Mon','Tue','Wed','Thu','Fri'];
+  let dots = '<div class="week">';
+  days.forEach((d,i)=>{
+    const L = logFor(d);
+    const cls = L ? (L.status==='done'?'done':L.status==='skipped'?'skipped':'school') : '';
+    dots += '<div class="wday"><span>'+names[i]+'</span><div class="dot '+cls+'"></div></div>';
+  });
+  dots += '</div>';
+  return header()+body+'<div style="height:12px"></div><div class="card"><p class="kicker">This week</p>'+dots+'<p class="lede" style="margin:10px 0 0">Green played. Gold life won. Blue school-only. Empty is fine.</p></div><footer>Homework first. Then one short night. Then a book.<br><button data-act="grownup">Grown-up</button></footer>';
+}
+function playHTML(info){
+  const n = info.kind==='friday-morning' ? NIGHTS[5] : info.night;
+  const options = info.drama ? n.options.filter(o=>o.id==='car').concat(n.options.filter(o=>o.id!=='car')) : n.options;
+  if (!picked) {
+    const list = options.map(o=>'<button class="btn alt" data-pick="'+o.id+'">'+o.title+'</button>').join('');
+    return header()+'<div class="card"><p class="kicker">Pick one</p><p class="invite">Only one. Then stop.</p>'+list+'<button class="btn quiet" data-act="home">Back</button></div>';
+  }
+  const opt = n.options.find(o=>o.id===picked) || options[0];
+  return header()+'<div class="card"><div class="kicker">'+n.minutes+' minutes · one thing</div><p class="invite">'+opt.title+'</p><p class="lede">'+opt.how+'</p><div class="talk">'+n.talk+'</div><p class="lede">Then 15 minutes in a 4.0–6.1 book. Listen for 5 minutes. No quiz.</p><button class="btn play" data-act="done">We did it</button><button class="btn quiet" data-act="skip">Life won</button></div>';
+}
+function grownupHTML(info, log){
+  const L = log || {};
+  const days = weekDots(screenDate);
+  const lines = days.map(d=>{
+    const x = logFor(d);
+    return x ? (d+' · '+(x.night||'')+' · '+x.status+(x.note?(' — '+x.note):'')) : (d+' · open');
+  }).join('\n');
+  return header()+'<div class="card"><p class="kicker">Grown-up</p><p class="invite">Parent pocket. Not a gradebook.</p><div class="phase">'+phaseCopy(screenDate)+'</div><p class="lede">Star snapshot stays here: Math 53 geometry/measurement is the only gap. Reading is Secure. ZPD 4.0–6.1. Do not chase GE 6.</p><p class="lede">Mrs. Snook fills the planner Mondays. No date means due tomorrow. Initial the behavior sheet. Friday Take Home.</p><label>One-line note</label><input id="note" maxlength="80" value="'+(L.note||'').replace(/"/g,'&quot;')+'" /><label>Book title if they read</label><input id="book" maxlength="80" value="'+(L.book||'').replace(/"/g,'&quot;')+'" /><div class="row"><button class="btn tiny play" data-act="save-note">Save note</button><button class="btn tiny alt" data-act="copy">Copy Sunday lines</button></div><textarea id="paste" rows="6">'+lines+'</textarea><p class="lede">IXL is allowed by school and off here. Do not add it as a fourth extra.</p><button class="btn quiet" data-act="home">Back to Eva</button></div>';
+}
+function render(){
+  const info = nightFor(screenDate);
+  const log = logFor(screenDate);
+  const app = document.getElementById('app');
+  if (view==='grownup') app.innerHTML = grownupHTML(info, log);
+  else if (view==='play') app.innerHTML = playHTML(info);
+  else app.innerHTML = homeHTML(info, log);
+  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+    const a=b.getAttribute('data-act');
+    if(a==='start'){ picked=null; view='play'; render(); }
+    if(a==='home'){ view='home'; picked=null; render(); }
+    if(a==='grownup'){ view='grownup'; render(); }
+    if(a==='reset'){ delete state.logs[screenDate]; save(state); view='home'; render(); }
+    if(a==='skip'){ const info=nightFor(screenDate); setLog(screenDate,{status:'skipped', night:(info.night&&info.night.id)||'rest'}); view='home'; }
+    if(a==='school'){ const info=nightFor(screenDate); setLog(screenDate,{status:'school-only', night:(info.night&&info.night.id)||'school'}); view='home'; }
+    if(a==='done'){ const info=nightFor(screenDate); setLog(screenDate,{status:'done', night:(info.night&&info.night.id)||'fri'}); view='home'; }
+    if(a==='save-note'){ setLog(screenDate,{note:document.getElementById('note').value, book:document.getElementById('book').value}); }
+    if(a==='copy'){ const t=document.getElementById('paste'); t.select(); document.execCommand('copy'); b.textContent='Copied'; }
+  });
+  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{ picked=b.getAttribute('data-pick'); render(); });
+}
+render();
+</script>
+</body>
+</html>
